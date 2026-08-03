@@ -1,0 +1,3 @@
+export const SENSITIVE_SELECTOR = ["input[type='password']","input[autocomplete*='cc-']","input[autocomplete*='password']","input[autocomplete*='account']","[data-neoflo-sensitive]","[aria-label*='account' i]","[aria-label*='card' i]"].join(",");
+export function redactionRects(){ return [...document.querySelectorAll(SENSITIVE_SELECTOR)].map((element)=>{const rect=element.getBoundingClientRect();return {x:Math.max(0,rect.x),y:Math.max(0,rect.y),width:rect.width,height:rect.height}}).filter((r)=>r.width>0&&r.height>0); }
+export function hasUncertainMasking(){ return [...document.querySelectorAll("iframe")].some((frame)=>{try{return !(frame as HTMLIFrameElement).contentDocument}catch{return true}}); }

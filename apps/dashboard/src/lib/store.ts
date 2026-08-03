@@ -6,6 +6,7 @@ const DEMO_ORG = "demo-organization";
 const DEMO_USER = "demo-specialist";
 const sessions = new Map<string, TraceSession>();
 const idempotency = new Map<string, unknown>();
+const artifactGrants = new Map<string,{artifactId:string;sessionId:string;expiresAt:number;uploaded:boolean}>();
 
 function now() { return new Date().toISOString(); }
 function seedEvents(sessionId: string): InteractionEventV1[] {
@@ -50,3 +51,5 @@ export function analyzeSession(id: string, key: string) { const cached = idempot
 export function updateAnalysis(id: string, analysis: WorkflowAnalysisV1, approved: boolean) { const session = getSession(id); if (!session) return; session.analysis = workflowAnalysisSchema.parse(analysis); if (approved && session.status === "review") session.status = transitionSession("review", "approved"); session.reviewState = approved ? "approved" : "unreviewed"; session.updatedAt = now(); return session; }
 export function deleteSession(id: string) { const session = getSession(id); if (!session) return false; session.status = "deleted"; session.events = []; delete session.analysis; session.updatedAt = now(); return true; }
 export function createDemoSession() { const session = createSession({ label: "Incorrect PO · INV-1048", allowedOrigins: ["http://localhost:3000"] }, crypto.randomUUID()); session.status = "processing"; session.events = seedEvents(session.id); return analyzeSession(session.id, crypto.randomUUID()); }
+export function presignArtifact(sessionId:string){if(!getSession(sessionId))return;const artifactId=crypto.randomUUID();const token=crypto.randomUUID();const expiresAt=Date.now()+5*60_000;artifactGrants.set(token,{artifactId,sessionId,expiresAt,uploaded:false});return{artifactId,token,expiresAt:new Date(expiresAt).toISOString()}}
+export function acceptArtifact(artifactId:string,token:string,contentType:string,size:number){const grant=artifactGrants.get(token);if(!grant||grant.artifactId!==artifactId||grant.uploaded||grant.expiresAt<Date.now()||contentType!=="image/webp"||size>5_242_880)return false;grant.uploaded=true;return true}

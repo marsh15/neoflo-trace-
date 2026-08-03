@@ -1,0 +1,3 @@
+import { NextRequest, NextResponse } from "next/server";
+export function proxy(request:NextRequest){const origin=request.headers.get("origin")??"";const allowed=origin.startsWith("chrome-extension://")||origin===new URL(request.url).origin;const response=request.method==="OPTIONS"?new NextResponse(null,{status:204}):NextResponse.next();if(allowed){response.headers.set("Access-Control-Allow-Origin",origin);response.headers.set("Vary","Origin");response.headers.set("Access-Control-Allow-Methods","GET,POST,PATCH,PUT,DELETE,OPTIONS");response.headers.set("Access-Control-Allow-Headers","Content-Type,Idempotency-Key");response.headers.set("Access-Control-Max-Age","600")}return response}
+export const config={matcher:"/api/:path*"};
